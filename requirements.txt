@@ -1,8 +1,6 @@
 fastapi
 uvicorn
-langchain
-openai
-PyPDF2
+openai>=2
+pypdf
 python-docx
-faiss-cpu
-tiktoken
+numpy
