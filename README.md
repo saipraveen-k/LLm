@@ -1,71 +1,84 @@
 # LLM-Based Intelligent Document Understanding System
 
-This project implements a **Large Language Model (LLM)-powered system** to process natural language queries and retrieve relevant information from unstructured documents such as **PDFs, DOCX, and emails**. It enables efficient query evaluation with structured outputs and justifications.
+Ask questions in plain language about your own documents. The program finds the passages that matter, lets an OpenAI model decide from those passages only, and returns the answer with the clauses it is based on.
 
----
+It reads **PDF, DOCX, email (EML) and text files**.
 
-## 🚀 Features
-- Extracts and processes data from **PDF, DOCX, and email files**  
-- Supports **natural language queries**  
-- Retrieves **relevant clauses/sections** based on user query  
-- Provides **structured decision outputs with justifications**  
-- Built with **Python and modern NLP/LLM techniques**  
+## Run it
 
----
+Needs Python 3.10 or newer and an [OpenAI API key](https://platform.openai.com/api-keys). OpenAI charges for each question.
 
-## 📂 Project Structure
-LLm/
-│── data/ # Sample documents (PDF, DOCX, emails)
-│── notebooks/ # Jupyter notebooks for experiments
-│── src/ # Core source code
-│ ├── preprocess.py # Data preprocessing functions
-│ ├── retrieval.py # Document retrieval & parsing
-│ ├── llm_query.py # Query processing with LLM
-│ └── utils.py # Utility functions
-│── requirements.txt # Dependencies
-│── README.md # Project documentation
-
-yaml
-Copy code
-
----
-
-## ⚙️ Installation
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/saipraveen-k/LLm.git
-   cd LLm
-Install dependencies:
-
-bash
-Copy code
+```bash
+git clone https://github.com/saipraveen-k/LLm.git
+cd LLm
 pip install -r requirements.txt
-▶️ Usage
-Run the system with:
+```
 
-bash
-Copy code
-python src/llm_query.py --query "What are the conditions for insurance claim approval?"
-📊 Example Output
-Query: "What are the conditions for claim rejection?"
-Answer:
+Set the key, then start the server:
 
-The claim is invalid if submitted after 30 days of the incident.
+```bash
+export OPENAI_API_KEY=your-key          # Windows PowerShell: $env:OPENAI_API_KEY = "your-key"
+uvicorn app:app
+```
 
-Required documents such as FIR and hospital records are missing.
+Open http://127.0.0.1:8000/docs to try it in the browser, or send a question yourself:
 
-Justification: Extracted from sections 2.1 and 3.4 of the insurance policy document.
+```bash
+curl -X POST http://127.0.0.1:8000/evaluate_query \
+  -H "Content-Type: application/json" \
+  -d '{"query": "46-year-old male, knee surgery in Pune, 3-month-old insurance policy"}'
+```
 
-📌 Future Enhancements
-Integration with vector databases (FAISS/ChromaDB)
+The answer has this form (the wording differs each time):
 
-Web-based query interface
+```json
+{
+  "query_details": {
+    "age": 46,
+    "procedure": "knee surgery",
+    "location": "Pune",
+    "policy_duration": "3 months"
+  },
+  "decision": {
+    "decision": "no",
+    "answer": "Planned knee surgery is only covered after 24 months.",
+    "justification": [
+      {
+        "source": "sample_policy.txt",
+        "clause": "Planned joint surgery, such as knee or hip surgery, is covered after the policy has been active for 24 months."
+      }
+    ]
+  }
+}
+```
 
-Fine-tuned domain-specific LLMs
+## Use your own documents
 
-🤝 Contributing
-Contributions, issues, and feature requests are welcome!
-Feel free to fork this repo and submit a pull request.
+Put them in `documents/` and restart the server. The folder comes with a made-up sample policy. Your documents' text is sent to OpenAI. Scanned PDFs without a text layer can't be read.
 
-📜 License
+The server has no login, so don't put it on the internet as it is.
+
+## How it works
+
+| File | What it does |
+|---|---|
+| `docs_parser.py` | Reads the text out of each file |
+| `vector_store.py` | Splits the text into passages and finds the closest ones to a question |
+| `rag_engine.py` | Asks the model to answer from those passages and name the clauses |
+| `query_parser.py` | Picks age, procedure, place and policy duration out of the question |
+| `app.py` | The web API |
+
+`sample_program.py` is a separate small calculator and is not part of the system.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+They use a pretend OpenAI server, so they need no key.
+
+## License
+
 This project is licensed under the MIT License.
